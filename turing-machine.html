@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Turing machine</title>
+</head>
+
+<body>
+
+<div style="width:90%;height:90%;margin-left:auto;margin-right:auto;;margin-top:auto;margin-bottom:auto;font-family:consolas;font-size:12px">  
+<div>
+<h1>Turing machine</h1>
+</div>
+<div style="width:50%;float:left">
+
+Write a program:
+<br>
+<textarea style="width:90%;border:solid 1px orange" rows="15" id="program">
+q01Lq0
+q001q1
+q11Rq1
+q10Lq2, for example.
+
+Comments, parentheses, commas etc. can be used, as long as numbers, lower case Q, upper case r and l are avoided. 
+</textarea>
+<br>
+<br>
+Input (e.g. 7):
+<br>
+<textarea rows="1" style="width:90%;border:solid 1px orange" id="decimal">
+</textarea>
+<br>
+<br>
+Input (e.g. 101011):
+<br>
+<textarea rows="3" style="width:90%;border:solid 1px orange" id="binar">
+</textarea>
+<br>
+<input type="button" value="Run" onclick="RunAll()"/>
+<input type="button" value="Step" onclick="Run()"/>
+<input type="button" value="Reset" onclick="Reset()"/>
+<br>
+<input type="radio" id="Right" name="same" checked /> Start from the right
+<br>
+<input type="radio" id="Left" name="same" /> Start from the left
+</div>
+
+<div style="width:50%;float:left">
+Tape:
+<br>
+<textarea rows="10" style="width:90%;border:solid 1px orange" id="output" readonly>
+</textarea>
+<br>
+<br>
+Current state:
+<br>
+<textarea rows="1" style="width:90%;border:solid 1px orange" id="tillst" readonly>
+</textarea>
+<br>
+<br>
+Your program:
+<br>
+<textarea rows="12" style="width:90%;border:solid 1px orange" id="comp" readonly>
+</textarea>
+</div>
+<div style="width:95%;float:left;text-align:justify">
+<br>
+Each command line is a quadruple (q_i,k,A,q_j), where i and j are natural numbers, k is either 0 or 1, and A is either 0,1,L or R. It is interpreted as: if the machine is in state q_i and reads k (0 or 1), then it performs action A (write 0, write 1, move Left or move Right) and goes into state q_j. 
+<br><br>
+The same quadruple can be written in many different ways:(q_i,k,A,q_j) or (qi,k,A,qj) or qikAqj etc. The program should manage to parse it. The parsed program will appear in standard format in the the box 'Your program'.  
+<br><br>
+Copyright (C) 2016  Eric Johannesson, eric@ericjohannesson.com
+</div>
+</div>
+<script>
+p=[];
+state="start";
+pos=0;
+statepos=0;
+remsa=[];
+disp="";
+
+function RunAll(){
+	var count=0;
+	while (state!="end"&&count<500){
+		Run();
+		if (Inc(p).length>0){
+			return;
+		}
+		if (p.length==0){
+			return;
+		}
+		count++;
+	}
+	if (count==500){
+		document.getElementById("output").innerHTML="The machine has performed more than 500 operations without halting. Press Run or Step if you want to continue.";
+	}
+}
+
+function Reset(){
+	p=[];
+	state="start";
+	pos=0;
+	statepos=0;
+	remsa=[];
+	dec="";
+	bin="";
+	document.getElementById("output").innerHTML=remsa;
+	document.getElementById("tillst").innerHTML="";
+	document.getElementById("comp").innerHTML="";
+}
+
+function Run() {
+	var i;
+	if (state=="stop"){
+		return;
+	}
+	if (state=="start"){
+		progr=document.getElementById("program").value;
+		dec=document.getElementById("decimal").value;
+		bin=document.getElementById("binar").value;
+		if (bin==""&&dec==""){
+			return;
+		}
+		Parse(progr);
+		if (Inc(p).length>0){
+			document.getElementById("output").innerHTML="Conflicting instructions:"+"\n"+Inc(p)[0]+"\n"+Inc(p)[1];
+			document.getElementById("comp").innerHTML=Matrix(p);
+			state="stop";
+			return;
+		}
+		if (bin!=""){
+			for (i=0;i<bin.length;i++){
+				if (bin.charAt(i)=="0"||bin.charAt(i)=="1"){
+					remsa.push(bin.charAt(i));
+				}
+			}
+		}
+		else {
+			for (i=0;i<Number(dec)+1;i++){
+				remsa.push("1");
+			}
+		}
+		if (p.length==0){
+			return;
+		}
+		state=p[0][0];
+		if (document.getElementById("Left").checked){
+		pos=0; //startposition
+		}
+		if (document.getElementById("Right").checked){
+		pos=remsa.length-1; //startposition
+		}
+		statepos=0;
+		disp=remsa.slice(0,pos)+"["+remsa[pos]+"]"+remsa.slice(pos+1);
+		document.getElementById("output").innerHTML=disp;
+		document.getElementById("tillst").innerHTML=p[statepos][0];
+		document.getElementById("comp").innerHTML=Matrix(p);
+		return;
+	}
+	if (p.length==0){
+		return;
+	}
+	if (state!="end"){
+		Step();
+		disp=remsa.slice(0,pos)+"["+remsa[pos]+"]"+remsa.slice(pos+1);
+		document.getElementById("output").innerHTML=disp;
+		document.getElementById("tillst").innerHTML=p[statepos][3];
+	}
+	if (state=="end"){
+		disp=remsa.slice(0,pos)+"["+remsa[pos]+"]"+remsa.slice(pos+1);
+		document.getElementById("output").innerHTML=disp;
+		document.getElementById("tillst").innerHTML=p[statepos][3]+"(HALT)";
+	}
+}
+
+function Matrix(p){
+	var i;
+	matrix=p[0];
+	for (i=1;i<p.length;i++){
+		matrix=matrix+"\n"+p[i];
+	}
+	return matrix;
+}
+
+function Inc(p){
+	var i;
+	for (i=0;i<p.length;i++){
+		for (j=i+1;j<p.length;j++){
+			if (p[i][0]==p[j][0]&&p[i][1]==p[j][1]&&(p[i][2]!=p[j][2]||p[i][3]!=p[j][3])){
+				return [p[i],p[j]];
+			}
+		}
+	}
+	return [];
+}
+
+function Step(){
+	var i;
+	// console.log(state);
+	for (i=0;i<p.length;i++){
+		if (p[i][0]==state&&p[i][1]==remsa[pos]){
+			statepos=i;
+		//	console.log(statepos);
+		//	console.log(p[statepos]);
+			break;
+		}
+	}
+//	console.log(p[statepos]);
+//	console.log(remsa[pos]);
+	if ((p[statepos][1]!=remsa[pos])||(p[statepos][0]!=state)){
+		state="end";
+		return;
+	}
+	if (p[statepos][2]=="0"||p[statepos][2]=="1"){
+		remsa[pos]=p[statepos][2];
+		state=p[statepos][3];
+	}
+	if (p[statepos][2]=="L"){
+		pos=pos-1;
+		state=p[statepos][3];
+	}
+	if (p[statepos][2]=="R"){
+		pos=pos+1;
+		state=p[statepos][3];
+	}
+	if (pos<0){
+		remsa.unshift("0");
+		pos=0;
+	}
+	if (pos==remsa.length){
+		remsa.push("0");
+	}
+	return;
+}
+
+
+function Parse(progr) {
+	var i;
+	var j;
+	var k;
+	var a;
+	var b;
+	var c;
+	var d;
+	for (i=0;i<progr.length;i++){
+		if (progr.charAt(i)=="q"){
+			a="";b="";c="";d="";j=i;k=i;
+			for (j=i+1;j<progr.length;j++){
+				if (47<progr.charCodeAt(j)&&progr.charCodeAt(j)<58){
+					a=a+progr.charAt(j);
+				}
+				if (progr.charAt(j)=="R"||progr.charAt(j)=="L"){
+					c=progr.charAt(j);
+				}
+				if (progr.charAt(j)=="q"){
+					if (c==""){
+						b=a.charAt(a.length-2);
+						c=a.charAt(a.length-1);
+						a=a.substring(0,a.length-2);
+					}
+					else{
+						b=a.charAt(a.length-1);
+						a=a.substring(0,a.length-1);
+					}
+					for (k=j+1;k<progr.length;k++){
+						if (47<progr.charCodeAt(k)&&progr.charCodeAt(k)<58){
+							d=d+progr.charAt(k);
+						}
+						if (progr.charAt(k)=="q"){
+							break;
+						}
+					}
+					break;
+				}
+			}
+			p.push(["q"+a,b,c,"q"+d]);
+			if (i<k){
+				i=k-1;
+			}
+		}
+	}
+}
+
+</script>
+ 
+</body>
+</html>
